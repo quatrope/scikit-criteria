@@ -203,6 +203,16 @@ def test_FallbackTieBreaker_forced():
     assert rank.extra_.fallback_tiebreaker.forced
 
 
+def test_FallbackTieBreaker_forced_preserves_strict_ranks():
+    dm = skc.mkdm([[1], [1], [2]], [max], weights=[1])
+    tb = FallbackTieBreaker(WeightedSumModel(), WeightedSumModel(), force=True)
+
+    result = tb.evaluate(dm)
+
+    np.testing.assert_array_equal(result.values, [2, 3, 1])
+    assert result.extra_.fallback_tiebreaker.forced
+
+
 def test_FallbackTieBreaker_warning():
     class TierAll(SKCDecisionMakerABC):
         """Decision maker que devuelve todos 1s (empate total)."""

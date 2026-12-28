@@ -418,7 +418,11 @@ def test_ResultBase_equals():
     "rank, has_ties, untied_rank",
     [
         ([1, 2, 3], False, [1, 2, 3]),
+        ([3, 1, 2], False, [3, 1, 2]),
         ([1, 2, 1], True, [1, 3, 2]),
+        ([2, 2, 1], True, [2, 3, 1]),
+        ([2, 1, 1], True, [3, 1, 2]),
+        ([1, 1, 1], True, [1, 2, 3]),
     ],
 )
 def test_RankResult(rank, has_ties, untied_rank):

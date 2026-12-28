@@ -445,15 +445,18 @@ class RankResult(ResultABC):
 
     @property
     def untied_rank_(self):
-        """Ranking whitout ties.
+        """Ranking without ties.
 
-        if the ranking has ties this property assigns unique and consecutive
-        values in the ranking. This method only assigns the values using the
-        command ``numpy.argsort(rank_) + 1``.
+        If the ranking has ties, assign unique consecutive ranks while
+        preserving the ordering of unequal ranks. Tied alternatives are ranked
+        in their original order.
 
         """
         if self.has_ties_:
-            return np.argsort(self.rank_) + 1
+            order = np.argsort(self.rank_, kind="stable")
+            untied_rank = np.empty_like(order)
+            untied_rank[order] = np.arange(1, len(order) + 1)
+            return untied_rank
         return self.rank_
 
     def to_series(self, *, untied=False):
