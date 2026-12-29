@@ -591,6 +591,30 @@ def test_RANCOM_weights_with_ties():
     assert np.all(result >= 0)
 
 
+@pytest.mark.parametrize(
+    "weights",
+    [
+        [0.5, 0.25, 0.15, 0.1],
+        (0.5, 0.25, 0.15, 0.1),
+        np.array([10, 5, 3, 2]),
+    ],
+)
+def test_RANCOM_weights_function_array_like(weights):
+    expected = np.array([0.4375, 0.3125, 0.1875, 0.0625])
+
+    result = rancom_weights(weights)
+
+    np.testing.assert_allclose(result, expected)
+
+
+def test_RANCOM_weights_function_does_not_modify_input():
+    weights = np.array([0.4, 0.2, 0.25, 0.05])
+
+    rancom_weights(weights)
+
+    np.testing.assert_array_equal(weights, [0.4, 0.2, 0.25, 0.05])
+
+
 def test_RANCOM_weighter_ideal_inputs():
     dm = skcriteria.mkdm(
         matrix=[[1, 2, 3, 4, 5], [2, 3, 4, 5, 6]],

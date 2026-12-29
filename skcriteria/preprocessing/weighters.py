@@ -629,6 +629,8 @@ def rancom_weights(weights):
         >>> rancom_weights(weights)
         array([0.4375, 0.1875, 0.3125, 0.0625])
     """
+    weights = np.array(weights, dtype=float)
+
     # Normalize weights if necessary
     weights_sum = np.sum(weights)
     if weights_sum != 1:
