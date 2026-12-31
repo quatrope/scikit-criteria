@@ -19,10 +19,15 @@ from skcriteria.pipelines.combinatorial import (
     SKCCombinatorialPipeline,
     mkcombinatorial,
 )
-from skcriteria.pipelines.simple_pipeline import SKCPipeline, mkpipe
+from skcriteria.pipelines.simple_pipeline import (
+    AddEvaluateParams,
+    SKCPipeline,
+    mkpipe,
+)
 
 __all__ = [
     "SKCPipeline",
+    "AddEvaluateParams",
     "mkpipe",
     "SKCCombinatorialPipeline",
     "mkcombinatorial",

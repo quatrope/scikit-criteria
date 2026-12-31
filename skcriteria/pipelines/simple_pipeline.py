@@ -15,6 +15,8 @@
 # IMPORTS
 # =============================================================================
 
+import copy
+
 from ..core import SKCMethodABC
 from ..utils import Bunch, unique_names
 
@@ -27,7 +29,8 @@ class SKCPipeline(SKCMethodABC):
 
     Sequentially apply a list of transforms and a final decisionmaker.
     Intermediate steps of the pipeline must be 'transforms', that is, they
-    must implement `transform` method.
+    must implement `transform` method, returning a decision matrix or a
+    (decision matrix, evaluation parameters) tuple.
 
     The final decision-maker only needs to implement `evaluate`.
 
@@ -138,10 +141,26 @@ class SKCPipeline(SKCMethodABC):
             Whatever the last step (decision maker) returns from their evaluate
             method.
 
+        Notes
+        -----
+        Subclasses that override only transform retain the old matrix-only
+        evaluation behavior. To pass parameters, override
+        transform_with_params instead (or in addition).
+
         """
-        dm = self.transform(dm)
+        # Preserve the old evaluation contract for subclasses that customize
+        # only transform(). They can opt into parameter passing by overriding
+        # transform_with_params(), which is the new evaluation hook.
+        if (
+            type(self).transform is not SKCPipeline.transform
+            and type(self).transform_with_params
+            is SKCPipeline.transform_with_params
+        ):
+            dm, evaluate_params = self.transform(dm), {}
+        else:
+            dm, evaluate_params = self.transform_with_params(dm)
         _, dmaker = self.steps[-1]
-        result = dmaker.evaluate(dm)
+        result = dmaker.evaluate(dm, **evaluate_params)
         return result
 
     def transform(self, dm):
@@ -158,9 +177,78 @@ class SKCPipeline(SKCMethodABC):
             Transformed decision matrix.
 
         """
+        return self.transform_with_params(dm)[0]
+
+    def transform_with_params(self, dm):
+        """Run the transformers and collect their evaluation parameters.
+
+        Parameters
+        ----------
+        dm : :py:class:`skcriteria.data.DecisionMatrix`
+            Decision matrix on which transformations will be applied.
+
+        Returns
+        -------
+        tuple
+            Transformed decision matrix and evaluation parameter dictionary.
+
+        Notes
+        -----
+        Transformers may return a matrix alone or a (matrix, params) tuple.
+        Later transformers override earlier values for duplicate keys. A new
+        parameter dictionary is created for each call.
+
+        """
+        evaluate_params = {}
         for _, step in self.steps[:-1]:
-            dm = step.transform(dm)
-        return dm
+            transformed = step.transform(dm)
+            if isinstance(transformed, tuple):
+                dm, step_params = transformed
+                evaluate_params.update(step_params)
+            else:
+                dm = transformed
+        return dm, evaluate_params
+
+
+class AddEvaluateParams(SKCMethodABC):
+    """Add static or computed evaluation parameters to a pipeline.
+
+    Parameters
+    ----------
+    evaluate_params : dict, optional
+        Static parameters to pass to the final decision-maker.
+    postprocessing : callable, optional
+        Function accepting the transformed decision matrix and a local copy
+        of static parameters, and returning additional parameters. Returned
+        values override static values with the same key.
+
+    """
+
+    _skcriteria_dm_type = "parameter_injector"
+    _skcriteria_parameters = ["evaluate_params", "postprocessing"]
+
+    def __init__(self, evaluate_params=None, postprocessing=None):
+        self.evaluate_params = copy.deepcopy(dict(evaluate_params or {}))
+        self.postprocessing = postprocessing
+
+    def transform(self, dm):
+        """Return the matrix unchanged together with evaluation parameters.
+
+        Parameters
+        ----------
+        dm : :py:class:`skcriteria.data.DecisionMatrix`
+            Decision matrix on which to compute evaluation parameters.
+
+        Returns
+        -------
+        tuple
+            The decision matrix and a dictionary of evaluation parameters.
+
+        """
+        params = copy.deepcopy(self.evaluate_params)
+        if self.postprocessing is not None:
+            params.update(self.postprocessing(dm, params))
+        return dm, params
 
 
 # =============================================================================

@@ -6,6 +6,8 @@
 
 ### Improvements and Behavioral Changes
 
+*   **Evaluation parameters in simple pipelines:** Transformers may return a decision matrix together with keyword arguments for the final decision-maker. `AddEvaluateParams` can supply static or computed parameters. `SKCPipeline.transform()` still returns just the transformed matrix; `transform_with_params()` also returns the accumulated parameters (#57).
+
 *   **Kendall as default correlation method:** The default correlation method in `RanksComparator.corr()` and `DecisionMatrixStatsAccessor.corr()` has been changed from Pearson to Kendall tau, which is more appropriate for ordinal data such as rankings. The `method` parameter is now explicit in both methods, making it easier to switch to `"pearson"` or `"spearman"` when needed.
 
 *   **Parallel Execution in Combinatorial Pipelines:** The `SKCCombinatorialPipeline` class now supports parallel execution of the generated pipelines using the `joblib` library. This significantly improves performance when evaluating a large number of pipeline combinations. Users can control the degree of parallelism through the `n_jobs` and `preferred_parallel_backend` parameters.
