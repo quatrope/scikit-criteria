@@ -6,6 +6,8 @@
 
 ### Improvements and Behavioral Changes
 
+*   **`rancom_weights` Fix:** `rancom_weights` no longer normalizes its input in place. It raised a `TypeError` for a list or tuple summing to 1 and a `UFuncTypeError` for an integer array, and rescaled a float array that did not sum to 1 in the caller's hands. The weights are now ranked directly with `skcriteria.utils.rank.rank_values`, since RANCOM only uses their order.
+
 *   **SIMUS solved with SciPy/HiGHS; PuLP and `skcriteria.utils.lp` removed:** `SIMUS` now builds each stage LP in matrix form and solves it with `scipy.optimize.linprog(method="highs")` instead of PuLP/CBC, about 2× faster. The `pulp` dependency and the `skcriteria.utils.lp` module were removed, and `SIMUS(solver=...)` now accepts the HiGHS methods of `linprog`: `"highs"` (default), `"highs-ds"` and `"highs-ipm"`. The migration also fixes two bugs that changed rankings: with 11 or more alternatives the efficient matrix had its columns permuted (PuLP sorts variables by name), and badly scaled problems (e.g. `load_van2021evaluation`) were solved suboptimally; each LP is now rescaled, so rankings on that dataset change. SIMUS now warns when a stage LP has multiple optimal solutions (the efficient matrix then depends on the vertex chosen by the solver; see `extra["multiple_optima"]` and `stages[i].lp_values_range`) or no optimal solution (e.g. unbounded). In `stages`, `lp_problem` is now a `Bunch` (`c`, `A_ub`, `b_ub`, `sense`) and `lp_status_code` uses the `linprog` status codes.
 
 ### New Features

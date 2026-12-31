@@ -36,7 +36,7 @@ with hidden():
     from ._preprocessing_base import SKCTransformerABC
     from .scalers import matrix_scale_by_cenit_distance
     from ..core import Objective
-    from ..utils import deprecated, doc_inherit
+    from ..utils import deprecated, doc_inherit, rank
 
 # =============================================================================
 # BASE CLASS
@@ -589,13 +589,12 @@ def rancom_weights(weights):
 
     The method operates under the following assumptions:
 
-    - The sum of input weights equals 1
-    - Lower weight values correspond to higher importance
+    - Higher weight values correspond to higher importance
     - Ties between criteria are allowed
 
     Algorithm Steps:
 
-    1. Convert weights to rankings (lower weight = higher rank/importance)
+    1. Convert weights to rankings (higher weight = rank 1, most important)
     2. Build MAC (Matrix of Ranking Comparison): An nxn matrix where rankings
        are compared pairwise with values:
 
@@ -609,7 +608,7 @@ def rancom_weights(weights):
     Parameters
     ----------
     weights: array-like
-        Input weights. Lower values correspond to higher importance.
+        Input weights. Higher values correspond to higher importance.
 
     Notes
     -----
@@ -629,17 +628,8 @@ def rancom_weights(weights):
         >>> rancom_weights(weights)
         array([0.4375, 0.1875, 0.3125, 0.0625])
     """
-    weights = np.array(weights, dtype=float)
-
-    # Normalize weights if necessary
-    weights_sum = np.sum(weights)
-    if weights_sum != 1:
-        weights /= weights_sum
-
-    # Convert weights to rankings (lower weight = higher rank/importance)
-    # Reverse weights so that lower weight values get higher ranks
-    reversed_weights = -weights
-    rankings = scipy.stats.rankdata(reversed_weights, method="dense")
+    # Convert weights to rankings (higher weight = rank 1, most important)
+    rankings = rank.rank_values(weights, reverse=True)
 
     # Build MAC matrix based on rankings
     rank_i = rankings.reshape(-1, 1)
